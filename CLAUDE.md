@@ -1,6 +1,7 @@
 # Working on nextjs-guardrails
 
 - Run the tests with `mise exec -- node --test --test-concurrency=4 'test/**/*.test.mjs'`. They build real projects in a temporary folder.
+- Check formatting and linting with `mise exec -- pnpm run check`. Run `mise exec -- pnpm install --ignore-scripts` once first.
 - Terms are defined in `docs/GLOSSARY.md` (not at the root), the design in `docs/BRIEF.md`, and decisions in `docs/adr/`.
 - `src/init.mjs`, `src/edit.mjs` and `src/protect.mjs` use only Node built-ins. `init` runs before any package is installed.
 - This repo is public. Never commit a secret or a realistic fake one. Tests generate them at run time.

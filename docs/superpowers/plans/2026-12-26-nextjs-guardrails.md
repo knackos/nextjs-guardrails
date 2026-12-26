@@ -69,10 +69,12 @@
 ### Task 1: Tool shims and check runner
 
 **Files:**
+
 - Create: `bin/verify`, `src/with-tools.sh`, `src/verify.mjs`, `src/runner.mjs`, `src/context.mjs`, `src/checks/index.mjs`, `mise.toml`, `mise.lock`, `package.json`, `.gitignore`
 - Test: `test/runner.test.mjs`, `test/shim.test.mjs`
 
 **Interfaces:**
+
 - Produces:
   - Check: `{ id: string, title: string, modes: ('fast'|'full')[], run(ctx): Promise<Result> }`
   - Result: `{ status: 'passed'|'failed'|'skipped', detail?: string }`
@@ -89,21 +91,33 @@ const check = (id, modes, run) => ({ id, title: id, modes, run });
 const pass = async () => ({ status: 'passed' });
 
 test('runs every check even after a failure or a throw', async () => {
-  const results = await runChecks([
-    check('a', ['full'], async () => ({ status: 'failed', detail: 'bad' })),
-    check('b', ['full'], async () => { throw new MissingToolError('eslint'); }),
-    check('c', ['full'], pass),
-  ], { mode: 'full' });
-  assert.deepEqual(results.map(r => r.status), ['failed', 'failed', 'passed']);
+  const results = await runChecks(
+    [
+      check('a', ['full'], async () => ({ status: 'failed', detail: 'bad' })),
+      check('b', ['full'], async () => {
+        throw new MissingToolError('eslint');
+      }),
+      check('c', ['full'], pass),
+    ],
+    { mode: 'full' },
+  );
+  assert.deepEqual(
+    results.map((r) => r.status),
+    ['failed', 'failed', 'passed'],
+  );
   assert.match(results[1].detail, /eslint.*pnpm install/);
 });
 test('fast runs only fast checks', async () => {
   const results = await runChecks([check('a', ['fast', 'full'], pass), check('b', ['full'], pass)], { mode: 'fast' });
-  assert.deepEqual(results.map(r => r.id), ['a']);
+  assert.deepEqual(
+    results.map((r) => r.id),
+    ['a'],
+  );
 });
 test('summary shows each status', () => {
   const text = formatSummary([
-    { id: 'lint', status: 'failed', detail: '2 problems' }, { id: 'e2e', status: 'skipped', detail: 'not configured' },
+    { id: 'lint', status: 'failed', detail: '2 problems' },
+    { id: 'e2e', status: 'skipped', detail: 'not configured' },
   ]);
   assert.match(text, /^FAIL\s+lint - 2 problems$/m);
   assert.match(text, /^SKIP\s+e2e - not configured$/m);
@@ -130,10 +144,12 @@ test('summary shows each status', () => {
 ### Task 2: Test harness, Next.js fixture, formatting and linting
 
 **Files:**
+
 - Create: `test/harness.mjs`, `test/update-fixture-locks.mjs`, `test/fixtures/next/**`, `src/checks/format.mjs`, `src/checks/lint.mjs`, `configs/prettier.mjs`, `configs/eslint/shared.mjs`, `configs/eslint/next.mjs`, `configs/tsconfig/base.json`, `configs/tsconfig/next.json`
 - Test: `test/next-fast.test.mjs`
 
 **Interfaces:**
+
 - Consumes: Check, ctx (Task 1)
 - Produces:
   - `createProject(type): Promise<{ root, app, git(...args), write(path, text), reset(), remove() }>`: copies the fixture and this repo's tracked files (without `test/` and `.agent-skills`) into a temp folder, runs `pnpm install --frozen-lockfile --prefer-offline`, commits. `reset()` is `git reset --hard && git clean -fd`.
@@ -160,7 +176,11 @@ const violations = [
   ['lint', 'app/bad.ts', '/* eslint no-eval: "off" */\neval("1");\nexport {};\n'],
   ['lint', 'app/bad.ts', '// @ts-expect-error\nexport const n: number = "x";\n'],
   ['lint', 'app/bad.ts', 'import { exec } from "node:child_process";\nexec("ls");\n'],
-  ['lint', 'app/bad.tsx', 'export function B({ h }: { h: string }) {\n  return <div dangerouslySetInnerHTML={{ __html: h }} />;\n}\n'],
+  [
+    'lint',
+    'app/bad.tsx',
+    'export function B({ h }: { h: string }) {\n  return <div dangerouslySetInnerHTML={{ __html: h }} />;\n}\n',
+  ],
 ];
 for (const [id, file, text] of violations) {
   test(`${id} fails on ${JSON.stringify(text.slice(0, 40))}`, async () => {
@@ -171,7 +191,7 @@ for (const [id, file, text] of violations) {
 }
 ```
 
-  Also test: the `dangerouslySetInnerHTML` case passes with `// eslint-disable-next-line no-restricted-syntax -- sanitised on the server` above it. With `nextjs-guardrails/node_modules/.bin/eslint` renamed, `lint` fails, `format` still passes, and the output mentions `pnpm install`.
+Also test: the `dangerouslySetInnerHTML` case passes with `// eslint-disable-next-line no-restricted-syntax -- sanitised on the server` above it. With `nextjs-guardrails/node_modules/.bin/eslint` renamed, `lint` fails, `format` still passes, and the output mentions `pnpm install`.
 
 - [ ] **Step 3: Run** `test/next-fast.test.mjs` and see it fail because the checks do not exist.
 
@@ -198,28 +218,30 @@ for (const [id, file, text] of violations) {
 ### Task 3: Secret scanning
 
 **Files:**
+
 - Create: `src/checks/secrets.mjs`, `configs/gitleaks.toml` (`[extend] useDefault = true`)
 - Test: `test/secrets.test.mjs`
 
 **Interfaces:**
+
 - Consumes: Check, ctx, harness
 - Produces: check `secrets`, modes `fast` and `full`
 
 - [ ] **Step 1: Write the failing tests.** `fakeToken()` returns `ghp_` plus 36 random alphanumeric characters.
 
-| Setup | Command | Expected |
-|---|---|---|
-| clean | `fast` | `secrets` passed |
-| token in untracked `frontend/lib.ts` | `fast` | failed, output does not contain the token |
-| same line ending in `// gitleaks:allow` | `fast` | failed |
-| token in gitignored `frontend/.env.local` | `fast` | passed |
-| token outside the app, in `backend/App.java` | `fast` | failed |
-| token committed, then removed in a later commit | `full`, `CI=true` | failed |
-| same history | `full`, no `CI` | passed |
-| project cloned with `--depth 1` (via a `file://` URL) | `full`, `CI=true` | failed, output contains `fetch-depth: 0` |
-| project `.gitleaks.toml` allowlisting `frontend/lib.ts` by path | `fast` | passed |
+| Setup                                                           | Command           | Expected                                  |
+| --------------------------------------------------------------- | ----------------- | ----------------------------------------- |
+| clean                                                           | `fast`            | `secrets` passed                          |
+| token in untracked `frontend/lib.ts`                            | `fast`            | failed, output does not contain the token |
+| same line ending in `// gitleaks:allow`                         | `fast`            | failed                                    |
+| token in gitignored `frontend/.env.local`                       | `fast`            | passed                                    |
+| token outside the app, in `backend/App.java`                    | `fast`            | failed                                    |
+| token committed, then removed in a later commit                 | `full`, `CI=true` | failed                                    |
+| same history                                                    | `full`, no `CI`   | passed                                    |
+| project cloned with `--depth 1` (via a `file://` URL)           | `full`, `CI=true` | failed, output contains `fetch-depth: 0`  |
+| project `.gitleaks.toml` allowlisting `frontend/lib.ts` by path | `fast`            | passed                                    |
 
-  For the `full` rows, assert only `results.secrets`.
+For the `full` rows, assert only `results.secrets`.
 
 - [ ] **Step 2: Run** and see them fail.
 
@@ -232,10 +254,12 @@ for (const [id, file, text] of violations) {
 ### Task 4: Types, unit tests, build and end-to-end
 
 **Files:**
+
 - Create: `src/checks/types.mjs`, `src/checks/unit.mjs`, `src/checks/build.mjs`, `src/checks/e2e.mjs`
 - Test: `test/next-full.test.mjs`
 
 **Interfaces:**
+
 - Produces: checks `types`, `unit`, `build`, `e2e`, mode `full` only, in that order after `secrets`
 
 - [ ] **Step 1: Write the failing tests**
@@ -244,26 +268,33 @@ for (const [id, file, text] of violations) {
 test('clean app passes and leaves the tree clean', async () => {
   const { code, results } = await verify(project, 'full');
   assert.equal(code, 0);
-  assert.deepEqual(results, { format: 'passed', lint: 'passed', secrets: 'passed',
-    types: 'passed', unit: 'passed', build: 'passed', e2e: 'skipped' });
+  assert.deepEqual(results, {
+    format: 'passed',
+    lint: 'passed',
+    secrets: 'passed',
+    types: 'passed',
+    unit: 'passed',
+    build: 'passed',
+    e2e: 'skipped',
+  });
   assert.equal(await project.git('status', '--porcelain'), '');
 });
 ```
 
-| Violation | `failed(results)` |
-|---|---|
-| `app/bad.ts`: `export const n: number = "x";` | `['types', 'build']` |
-| `tsconfig.json` gains `"files": [], "include": []` | includes `types`, output contains `no source files` |
-| installed `typescript/package.json` version changed to `7.1.2` | includes `types`, output contains `6.0` |
-| a unit test asserting `1 === 2` | `['unit']` |
-| all unit tests deleted | `['unit']` |
-| a page that throws `new Error("boom")` while rendering | `['build']` |
-| `next.config.ts` throws unless `REQUIRED_VALUE` is set, and `verify.env` lacks it | includes `build` |
-| same, with `REQUIRED_VALUE=placeholder` in `verify.env` | none |
-| `playwright.config.ts` with no tests | `['e2e']` |
-| `playwright.config.ts` plus an `e2e/ok.spec.ts` that needs no browser | none, and `e2e` is `passed` |
+| Violation                                                                         | `failed(results)`                                   |
+| --------------------------------------------------------------------------------- | --------------------------------------------------- |
+| `app/bad.ts`: `export const n: number = "x";`                                     | `['types', 'build']`                                |
+| `tsconfig.json` gains `"files": [], "include": []`                                | includes `types`, output contains `no source files` |
+| installed `typescript/package.json` version changed to `7.1.2`                    | includes `types`, output contains `6.0`             |
+| a unit test asserting `1 === 2`                                                   | `['unit']`                                          |
+| all unit tests deleted                                                            | `['unit']`                                          |
+| a page that throws `new Error("boom")` while rendering                            | `['build']`                                         |
+| `next.config.ts` throws unless `REQUIRED_VALUE` is set, and `verify.env` lacks it | includes `build`                                    |
+| same, with `REQUIRED_VALUE=placeholder` in `verify.env`                           | none                                                |
+| `playwright.config.ts` with no tests                                              | `['e2e']`                                           |
+| `playwright.config.ts` plus an `e2e/ok.spec.ts` that needs no browser             | none, and `e2e` is `passed`                         |
 
-  The TypeScript version row edits a pnpm-linked file. Replace the package folder's symlink with a copy first, so the shared pnpm store is not modified, and run it in its own project.
+The TypeScript version row edits a pnpm-linked file. Replace the package folder's symlink with a copy first, so the shared pnpm store is not modified, and run it in its own project.
 
 - [ ] **Step 2: Run** and see them fail.
 
@@ -280,11 +311,13 @@ test('clean app passes and leaves the tree clean', async () => {
 ### Task 5: Staged mode and pre-commit hook
 
 **Files:**
+
 - Create: `src/staged.mjs`, `src/install-hooks.mjs`, `hooks/lefthook.yml`
 - Modify: `src/verify.mjs`, `src/checks/format.mjs`, `src/checks/lint.mjs`, `src/checks/secrets.mjs`, `package.json`, `test/fixtures/next/` (add `lefthook.yml`)
 - Test: `test/staged.test.mjs`
 
 **Interfaces:**
+
 - Produces: `stagedAppFiles(ctx): Promise<string[]>`, paths relative to the app, from `git diff --cached --name-only --diff-filter=ACMR -z`
 
 - [ ] **Step 1: Write the failing tests**
@@ -313,25 +346,27 @@ test('clean app passes and leaves the tree clean', async () => {
 ### Task 6: React (Vite) support
 
 **Files:**
+
 - Create: `configs/eslint/react.mjs`, `configs/tsconfig/react.json`, `test/fixtures/react/**`
 - Test: `test/react.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `shared(appDir)` (Task 2), checks (Tasks 2 to 5)
 
 - [ ] **Step 1: Create the fixture**, like Task 2's but with Vite, `"type": "react"`, and a single `tsconfig.json` including `src`, `tests` and `vite.config.ts`.
 
 - [ ] **Step 2: Write the failing tests.** The clean app gives the same `full` result as in Task 4. Then:
 
-| Violation | Command | `failed(results)` |
-|---|---|---|
-| floating promise in `src/bad.ts` | `fast` | `['lint']` |
-| `dangerouslySetInnerHTML` in `src/bad.tsx` | `fast` | `['lint']` |
-| badly formatted `src/bad.ts` | `fast` | `['format']` |
-| token in `src/bad.ts` | `fast` | `['secrets']` |
-| `src/bad.ts`: `export const n: number = "x";` | `full` | `['types']` |
-| failing unit test | `full` | `['unit']` |
-| `src/main.tsx` imports `./missing.svg` and uses it | `full` | `['build']` |
+| Violation                                          | Command | `failed(results)` |
+| -------------------------------------------------- | ------- | ----------------- |
+| floating promise in `src/bad.ts`                   | `fast`  | `['lint']`        |
+| `dangerouslySetInnerHTML` in `src/bad.tsx`         | `fast`  | `['lint']`        |
+| badly formatted `src/bad.ts`                       | `fast`  | `['format']`      |
+| token in `src/bad.ts`                              | `fast`  | `['secrets']`     |
+| `src/bad.ts`: `export const n: number = "x";`      | `full`  | `['types']`       |
+| failing unit test                                  | `full`  | `['unit']`        |
+| `src/main.tsx` imports `./missing.svg` and uses it | `full`  | `['build']`       |
 
 - [ ] **Step 3: Run** and see them fail.
 
@@ -344,10 +379,12 @@ test('clean app passes and leaves the tree clean', async () => {
 ### Task 7: File editing helpers
 
 **Files:**
+
 - Create: `src/edit.mjs`
 - Test: `test/edit.test.mjs`
 
 **Interfaces:**
+
 - Produces (pure, text in, text out):
   - `addToYamlList(text, key, value): string` for a top-level block list
   - `addToYamlMap(text, key, name, value): string` for a top-level block map; keeps an existing `name`
@@ -359,14 +396,20 @@ test('clean app passes and leaves the tree clean', async () => {
 ```js
 const yaml = '# keep me\nextends:\n    - go-guardrails/hooks/lefthook.yml\n\npre-push:\n  parallel: true\n';
 const added = addToYamlList(yaml, 'extends', 'nextjs-guardrails/hooks/lefthook.yml');
-assert.equal(added, '# keep me\nextends:\n    - go-guardrails/hooks/lefthook.yml\n    - nextjs-guardrails/hooks/lefthook.yml\n\npre-push:\n  parallel: true\n');
+assert.equal(
+  added,
+  '# keep me\nextends:\n    - go-guardrails/hooks/lefthook.yml\n    - nextjs-guardrails/hooks/lefthook.yml\n\npre-push:\n  parallel: true\n',
+);
 assert.equal(addToYamlList(added, 'extends', 'nextjs-guardrails/hooks/lefthook.yml'), added);
 assert.equal(addToYamlList('', 'packages', 'frontend'), 'packages:\n  - frontend\n');
 assert.throws(() => addToYamlList('extends: [a.yml]\n', 'extends', 'b.yml'), EditError);
-assert.equal(addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp', 'false'), 'allowBuilds:\n  sharp: true\n');
+assert.equal(
+  addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp', 'false'),
+  'allowBuilds:\n  sharp: true\n',
+);
 ```
 
-  Also test: quoted list items (`- "frontend"`) count as present; CRLF files keep CRLF; `replaceSection` leaves text before and after byte-identical, is idempotent, and throws `EditError` when `BEGIN` has no matching `END`.
+Also test: quoted list items (`- "frontend"`) count as present; CRLF files keep CRLF; `replaceSection` leaves text before and after byte-identical, is idempotent, and throws `EditError` when `BEGIN` has no matching `END`.
 
 - [ ] **Step 2: Run, implement, run.** Edit line by line; do not add a YAML dependency. **Commit:** `feat: add safe file editing helpers`
 
@@ -375,10 +418,12 @@ assert.equal(addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp
 ### Task 8: `init`
 
 **Files:**
+
 - Create: `bin/init`, `src/init.mjs`, `templates/**`, `test/scaffolds/{next,react}/**`, `test/update-scaffolds.mjs`
 - Test: `test/init.test.mjs`
 
 **Interfaces:**
+
 - Consumes: `edit.mjs` (Task 7), `install-hooks.mjs` through `pnpm install` (Task 5)
 - Produces: `init [--app <dir>] [--type next|react] [--force]`
 
@@ -430,11 +475,13 @@ assert.equal(addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp
 ### Task 9: GitHub Actions
 
 **Files:**
+
 - Create: `actions/verify/action.yml`, `.github/workflows/test.yml`
 - Modify: `templates/verify-nextjs.yml`
 - Test: `test/workflow.test.mjs`
 
 **Interfaces:**
+
 - Produces: job names `verify-nextjs` and `dependency-review-nextjs`, which `bin/protect` requires (Task 10)
 
 - [ ] **Step 1: Write the failing test** as text assertions on the template and action: triggers are `pull_request` and `push` to `main`, with no `paths` filter; `submodules: true` and `fetch-depth: 0`; `permissions: contents: read`; both job names; every third-party `uses:` is a 40-character commit SHA with a version comment.
@@ -453,10 +500,12 @@ assert.equal(addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp
 ### Task 10: `protect`
 
 **Files:**
+
 - Create: `bin/protect`, `src/protect.mjs`
 - Test: `test/protect.test.mjs`
 
 **Interfaces:**
+
 - Produces: `protect({ repo: string, gh: (method, path, body?) => Promise<object> }): Promise<void>`. The CLI takes the repo from `gh repo view` in the project root and calls `gh api`.
 
 - [ ] **Step 1: Write the failing tests** with a fake `gh` that records calls:
@@ -481,6 +530,7 @@ assert.equal(addToYamlMap('allowBuilds:\n  sharp: true\n', 'allowBuilds', 'sharp
 ### Task 11: Documentation and release
 
 **Files:**
+
 - Create: `README.md`, `LICENSE` (MIT), `CHANGELOG.md`, `CLAUDE.md`
 - Modify: `docs/BRIEF.md`
 

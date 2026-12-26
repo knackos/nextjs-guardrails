@@ -11,7 +11,7 @@ runs:
         working_directory: nextjs-guardrails
       env:
         MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}/nextjs-guardrails
-        MISE_LOCKED: "1"
+        MISE_LOCKED: '1'
 
     - name: Install dependencies
       shell: bash

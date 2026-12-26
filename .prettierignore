@@ -1,0 +1,8 @@
+# Copied into projects, or generated
+templates/
+test/fixtures/
+test/scaffolds/
+pnpm-lock.yaml
+.agent-skills/
+.claude/
+.superpowers/

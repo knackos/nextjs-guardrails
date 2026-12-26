@@ -45,15 +45,15 @@ After cloning a project, run `git submodule update --init nextjs-guardrails`, th
 
 ## What it checks
 
-| Check | What fails | fast | full |
-|---|---|:---:|:---:|
-| `format` | Code that Prettier would change | yes | yes |
-| `lint` | Any ESLint error or warning, including the security rules | yes | yes |
-| `secrets` | A secret in any file that could be committed. In CI, also in the Git history | yes | yes |
-| `types` | A type error, or TypeScript outside 6.0.x | | yes |
-| `unit` | A failing Vitest test, or no tests at all | | yes |
-| `build` | A failing `next build` or `vite build` | | yes |
-| `e2e` | A failing Playwright test. Skipped if Playwright is not configured | | yes |
+| Check     | What fails                                                                   | fast | full |
+| --------- | ---------------------------------------------------------------------------- | :--: | :--: |
+| `format`  | Code that Prettier would change                                              | yes  | yes  |
+| `lint`    | Any ESLint error or warning, including the security rules                    | yes  | yes  |
+| `secrets` | A secret in any file that could be committed. In CI, also in the Git history | yes  | yes  |
+| `types`   | A type error, or TypeScript outside 6.0.x                                    |      | yes  |
+| `unit`    | A failing Vitest test, or no tests at all                                    |      | yes  |
+| `build`   | A failing `next build` or `vite build`                                       |      | yes  |
+| `e2e`     | A failing Playwright test. Skipped if Playwright is not configured           |      | yes  |
 
 Every check runs even if an earlier one fails, and a summary follows. Nothing is rewritten. The hook adds `--staged`, which limits `fast` to staged files.
 
@@ -68,12 +68,9 @@ Every check runs even if an earlier one fails, and a summary follows. Nothing is
 **Change a rule for the whole project.** Add it after the shared rules in the app's `eslint.config.mjs`:
 
 ```js
-import guardrails from "../nextjs-guardrails/configs/eslint/next.mjs";
+import guardrails from '../nextjs-guardrails/configs/eslint/next.mjs';
 
-const config = [
-  ...guardrails(import.meta.dirname),
-  { rules: { "no-restricted-syntax": "off" } },
-];
+const config = [...guardrails(import.meta.dirname), { rules: { 'no-restricted-syntax': 'off' } }];
 
 export default config;
 ```

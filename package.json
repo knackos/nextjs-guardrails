@@ -4,6 +4,7 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "check": "prettier --check . && eslint --max-warnings 0 .",
     "prepare": "node src/install-hooks.mjs"
   },
   "dependencies": {
