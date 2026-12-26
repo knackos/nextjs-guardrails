@@ -23,7 +23,7 @@ describe('fast verification of a Next.js app', { concurrency: 3 }, () => {
     ['format', 'app/bad.ts', 'export const a   = 1\n'],
     ['lint', 'app/bad.ts', 'export async function f() {\n  await Promise.resolve();\n}\nf();\n'],
     ['lint', 'app/bad.ts', '/* eslint-disable */\nexport const a = 1;\n'],
-    ['lint', 'app/bad.ts', '/* eslint no-eval: "off" */\neval("1");\nexport {};\n'],
+    ['lint', 'app/bad.ts', '/* eslint no-eval: "off" -- a reason does not make this allowed */\neval("1");\nexport {};\n'],
     ['lint', 'app/bad.ts', '// @ts-expect-error\nexport const n: number = "x";\n'],
     ['lint', 'app/bad.ts', 'import { exec } from "node:child_process";\nexec("ls");\n'],
     [
