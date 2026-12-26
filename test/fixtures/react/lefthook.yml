@@ -1,0 +1,3 @@
+assert_lefthook_installed: true
+extends:
+  - nextjs-guardrails/hooks/lefthook.yml
