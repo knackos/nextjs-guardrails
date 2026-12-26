@@ -20,7 +20,7 @@
 - No mode of `verify` rewrites source files.
 - Nothing changes another guardrails repo's entries in a shared file.
 - Never commit a realistic secret. Tests generate one at run time.
-- Run tests with `mise exec -- node --test --test-concurrency=2 'test/**/*.test.mjs'`.
+- Run tests with `mise exec -- node --test --test-concurrency=4 'test/**/*.test.mjs'`.
 - Work on a branch, not `main`. Commit with the GitHub no-reply address, because the repo is public.
 
 ## Decisions this plan adds to the spec
