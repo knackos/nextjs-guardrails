@@ -1,0 +1,22 @@
+version: 2
+
+updates:
+  # Covers pnpm too. These pull requests need `node test/update-fixture-locks.mjs` run on them.
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      npm:
+        patterns: ['*']
+
+  # `/` covers `.github/workflows`. The composite action has to be listed itself.
+  - package-ecosystem: github-actions
+    directories:
+      - /
+      - /actions/verify
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ['*']
