@@ -10,7 +10,8 @@ The guardrails target agents that cut corners, not agents that actively attack t
 ## Principle
 Pre-commit hooks, CI and agents all run the same entry point:
 `nextjs-guardrails/bin/verify [fast|full]`. It runs every check, prints a summary
-(passed, failed, skipped) and exits non-zero if anything failed.
+(passed, failed, skipped) and exits non-zero if anything failed. Without an argument it runs
+`full`.
 
 ## Scope of v1
 - One frontend app per repo, in any folder: `next` (Next.js 16, App Router) or `react` (Vite).
@@ -41,7 +42,10 @@ thresholds, automated submodule update PRs, and end-to-end tests against a real 
 - All checks except Gitleaks touch only the frontend folder.
 - A missing tool or no unit tests is a failure. Only Playwright can be skipped, when it is
   not configured. If it is configured but has no tests, it fails.
-- The build must pass using only committed placeholder environment values.
+- The build must pass using only committed placeholder values, kept in `<app>/verify.env`
+  because Next.js projects gitignore `.env*`.
+- The secret scan covers every file that could be committed, so gitignored files such as
+  `.env.local` are left out. `gitleaks:allow` comments are ignored, because they give no reason.
 
 GitHub adds these on each project, separately from `verify`:
 
@@ -86,7 +90,7 @@ cover the same risks with nothing to install.
     ./nextjs-guardrails/bin/init
 
 `init`:
-- asks for the frontend folder and type, and saves them in a protected file
+- asks for the frontend folder and type, and saves them in `nextjs-guardrails.json`
 - adds the app and `nextjs-guardrails` to the pnpm workspace at the repo root
 - writes thin config files that extend `nextjs-guardrails/configs`
 - adds a starter unit test if there are none
@@ -94,7 +98,7 @@ cover the same risks with nothing to install.
 - adds the workflow, and its own marked section in CLAUDE.md
 
 It replaces untouched framework defaults. If a file has been customised, it stops and shows
-the difference unless run with `--force`. It never changes another guardrails repo's entries.
+the difference unless run with `--force`. A config that builds on the shared one is left alone. It never changes another guardrails repo's entries.
 
 **Updates:** this repo publishes tagged releases with a changelog. Projects stay on their
 pinned commit and upgrade through a PR that moves the submodule.
