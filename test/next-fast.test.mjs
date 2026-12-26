@@ -68,4 +68,13 @@ describe('fast verification of a Next.js app', { concurrency: 3 }, () => {
       assert.equal(results.format, 'passed');
       assert.match(output, /pnpm install/);
     }));
+  test('generated route types are available to the linter on a fresh checkout', () =>
+    pool.with(async (project) => {
+      await project.write(
+        'frontend/app/items/[id]/page.tsx',
+        'export default async function Item(props: PageProps<"/items/[id]">) {\n  const { id } = await props.params;\n  return <p>{id}</p>;\n}\n',
+      );
+      const { results, output } = await verify(project, 'fast');
+      assert.deepEqual(failed(results), [], output);
+    }));
 });

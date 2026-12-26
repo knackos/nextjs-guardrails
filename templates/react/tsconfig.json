@@ -1,0 +1,4 @@
+{
+  "extends": "{{guardrails}}/configs/tsconfig/react.json",
+  "include": ["src", "tests", "vite.config.ts"]
+}
