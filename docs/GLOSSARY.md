@@ -47,5 +47,5 @@ A suppression of one specific rule at one place in the source, with a written re
 _Avoid_: Disable comment, ignore
 
 **Protected File**:
-A file in a **Consuming Project** that can weaken verification, so changing it requires human review.
+A file in a **Consuming Project** that can weaken verification, so an agent asks the owner before changing it.
 _Avoid_: Locked file, owned file

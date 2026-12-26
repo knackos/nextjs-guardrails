@@ -16,8 +16,8 @@ Pre-commit hooks, CI and agents all run the same entry point:
 - One frontend app per repo, in any folder: `next` (Next.js 16, App Router) or `react` (Vite).
 - New projects only, using pnpm.
 - TypeScript 6.0.3, until `typescript-eslint` supports 7.
-- Public repos. GitHub Free does not enforce branch protection or CODEOWNERS on private
-  ones, so there CI can only warn.
+- Public repos. GitHub Free does not enforce branch protection on private ones, so there CI
+  can only warn.
 - Works beside other guardrails submodules, such as `java-guardrails` or `go-guardrails`.
   See [ADR 0001](adr/0001-one-guardrails-repo-per-stack.md).
 
@@ -68,7 +68,7 @@ cover the same risks with nothing to install.
     configs/              eslint, prettier, tsconfig, gitleaks
     hooks/lefthook.yml    pre-commit, calls `verify fast --staged`
     actions/verify/       composite GitHub Action, calls `verify full`
-    templates/            caller workflow, CLAUDE.md section, CODEOWNERS section
+    templates/            caller workflow, CLAUDE.md section
     test/                 clean `next` and `react` apps, plus one violation per check
     mise.toml, mise.lock  pin Node, pnpm and Gitleaks
     package.json          pins Prettier, ESLint and its plugins, Lefthook
@@ -91,7 +91,7 @@ cover the same risks with nothing to install.
 - writes thin config files that extend `nextjs-guardrails/configs`
 - adds a starter unit test if there are none
 - adds its own entry to `lefthook.yml` and installs the hooks
-- adds the workflow, and its own marked sections in CLAUDE.md and CODEOWNERS
+- adds the workflow, and its own marked section in CLAUDE.md
 
 It replaces untouched framework defaults. If a file has been customised, it stops and shows
 the difference unless run with `--force`. It never changes another guardrails repo's entries.
@@ -111,20 +111,24 @@ Do not use `submodules: recursive`: projects do not need this repo's nested `age
 - `bin/protect` turns on branch protection, CodeQL, secret scanning, push protection and
   Dependabot alerts. It adds the `verify-nextjs` and dependency review checks as required
   without removing others.
-- Agents work under a separate GitHub account, added as a collaborator without admin rights.
-- A human approves every PR at first. This can be relaxed later.
-- CODEOWNERS covers the files that can weaken verification: `nextjs-guardrails` (the submodule
+- A PR with a failing required check cannot be merged. Nobody can bypass this, admins included.
+- Agents use the owner's GitHub account, and GitHub does not let authors approve their own PRs.
+  Required approvals and CODEOWNERS therefore cannot be used.
+- Protected files are the ones that can weaken verification: `nextjs-guardrails` (the submodule
   pointer), `.gitmodules`, `.github/`, the saved frontend settings, and the lint, format,
   TypeScript, test, secret-scanning and hook config.
-- CLAUDE.md tells agents to run `verify full` before finishing, never to disable rules or use
-  `--no-verify`, and to give every Server Action and route handler an authorisation test or a
-  comment saying it is intentionally public. This is guidance. CI and review are the enforcement.
+- CLAUDE.md tells agents to run `verify full` before finishing, to leave merging to the owner, to
+  ask before changing a protected file, never to disable rules or use `--no-verify`, and to give
+  every Server Action and route handler an authorisation test or a comment saying it is
+  intentionally public. This is guidance. Only the required checks are enforced.
 
 ## Done when
 - `verify full` passes on the clean `next` and `react` apps.
 - For each deliberate violation, the expected check fails, not just any check.
 - `init` works on a freshly created Next.js app and a fresh Vite React app, and running it
   again changes nothing.
-- `init` leaves another guardrails repo's hook, CODEOWNERS and CLAUDE.md entries intact.
-- The workflow passes on GitHub in `groundy`, starting as a Next.js app, and a failing PR
-  there cannot be merged.
+- `init` leaves another guardrails repo's hook and CLAUDE.md entries intact.
+- This repo's own CI runs the composite action on a sample project on GitHub, and it passes.
+
+`bin/protect` is tested against a simulated GitHub. Its first real run is in the first
+consuming project.
