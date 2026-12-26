@@ -1,0 +1,4 @@
+pre-commit:
+  commands:
+    nextjs-guardrails:
+      run: ./nextjs-guardrails/bin/verify fast --staged

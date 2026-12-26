@@ -1,0 +1,31 @@
+name: Verify
+description: Runs nextjs-guardrails full verification on the project that contains this submodule.
+
+runs:
+  using: composite
+  steps:
+    - name: Install pinned tools
+      uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+      with:
+        version: 2026.12.18
+        working_directory: nextjs-guardrails
+      env:
+        MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}/nextjs-guardrails
+        MISE_LOCKED: '1'
+
+    - name: Install dependencies
+      shell: bash
+      env:
+        MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}/nextjs-guardrails
+      run: |
+        run_in() { mise -C "$GITHUB_WORKSPACE/nextjs-guardrails" exec -- env -C "$@"; }
+        run_in "$GITHUB_WORKSPACE" pnpm install --frozen-lockfile
+
+        app=$GITHUB_WORKSPACE/$(jq -r .app "$GITHUB_WORKSPACE/nextjs-guardrails.json")
+        if compgen -G "$app/playwright.config.*" > /dev/null; then
+          run_in "$app" node_modules/.bin/playwright install --with-deps chromium
+        fi
+
+    - name: Verify
+      shell: bash
+      run: '"$GITHUB_WORKSPACE/nextjs-guardrails/bin/verify" full'

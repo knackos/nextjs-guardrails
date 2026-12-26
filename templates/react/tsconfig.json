@@ -1,0 +1,4 @@
+{
+  "extends": "{{guardrails}}/configs/tsconfig/react.json",
+  "include": ["src", "tests", "e2e", "*.config.ts"]
+}
