@@ -58,7 +58,11 @@ describe('init', { concurrency: 4 }, () => {
     withScaffold('next', '.', async (project) => {
       const { code, output } = await init(project, '--app', '.');
       assert.equal(code, 0, output);
-      await project.commitAll('init');
+      // A real commit, so the hook sees the new lockfile.
+      await project.git('add', '-A');
+      const commit = await run(project.root, 'git', ['commit', '-m', 'init']);
+      assert.equal(commit.code, 0, commit.output);
+      assert.match(await project.git('show', '--stat', '--format='), /pnpm-lock\.yaml/);
       await project.write('nextjs-guardrails/configs/ugly.test.ts', 'export const a   = 1;f()\n');
       const verified = await verify(project, 'full');
       assert.equal(verified.code, 0, verified.output);

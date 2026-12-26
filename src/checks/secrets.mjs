@@ -51,7 +51,10 @@ async function scanHistory(ctx) {
   if (stdout.trim() !== 'false') {
     return { status: 'failed', detail: 'the Git history is incomplete; check out with fetch-depth: 0' };
   }
-  const { code } = await ctx.exec('gitleaks', ['git', '.', ...gitleaksFlags(ctx)], { cwd: ctx.projectRoot });
+  // Only this branch: a leak on another one should not block it.
+  const { code } = await ctx.exec('gitleaks', ['git', '.', '--log-opts=--full-history HEAD', ...gitleaksFlags(ctx)], {
+    cwd: ctx.projectRoot,
+  });
   return code === 0 ? { status: 'passed' } : { status: 'failed', detail: 'secret found in the Git history' };
 }
 

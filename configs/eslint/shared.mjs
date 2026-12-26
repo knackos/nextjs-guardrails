@@ -53,6 +53,11 @@ export function shared(appDir) {
         'no-restricted-syntax': [
           'error',
           {
+            selector:
+              'MemberExpression[object.name=/^(test|it|describe|suite)$/][property.name=/^(skip|todo|fixme)$/], MemberExpression[object.property.name="describe"][property.name=/^(skip|fixme)$/]',
+            message: 'Skipped tests check nothing. Fix the test, or disable this rule here with a reason.',
+          },
+          {
             selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
             message: 'Unsanitised HTML allows script injection.',
           },

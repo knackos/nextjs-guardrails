@@ -29,6 +29,9 @@ importers:
       eslint-plugin-react-refresh:
         specifier: 0.5.8
         version: 0.5.8(eslint@10.17.0)
+      globals:
+        specifier: 17.15.1
+        version: 17.15.1
       lefthook:
         specifier: 2.3.3
         version: 2.3.3
@@ -864,6 +867,10 @@ packages:
 
   globals@16.4.0:
     resolution: {integrity: sha512-ob/2LcVVaVGCYN+r14cnwnoDPUufjiYgSqRhiFD0Q1iI4Odora5RE8Iv1D24hAz5oMophRGkGz+yuvQmmUMnMw==}
+    engines: {node: '>=18'}
+
+  globals@17.15.1:
+    resolution: {integrity: sha512-F38EYmQkyFjZRJYF47oJBW7OrGX7bwqDeMJVty5FjcsaP7yxt32w+cx+4unNrLBwfkGTiyDu1S+cHj+/ZL+7gQ==}
     engines: {node: '>=18'}
 
   globalthis@1.0.4:
@@ -2558,6 +2565,8 @@ snapshots:
       is-glob: 4.0.3
 
   globals@16.4.0: {}
+
+  globals@17.15.1: {}
 
   globalthis@1.0.4:
     dependencies:

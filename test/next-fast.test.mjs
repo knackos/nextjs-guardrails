@@ -37,6 +37,16 @@ describe('fast verification of a Next.js app', { concurrency: 3 }, () => {
     ],
     [
       'lint',
+      'tests/bad.test.ts',
+      'import { expect, test } from "vitest";\n\ntest.skip("later", () => {\n  expect(1).toBe(1);\n});\n',
+    ],
+    [
+      'lint',
+      'e2e/bad.spec.ts',
+      'import { expect, test } from "@playwright/test";\n\ntest.describe.skip("later", () => {\n  test("x", () => {\n    expect(1).toBe(1);\n  });\n});\n',
+    ],
+    [
+      'lint',
       'lib/bad.ts',
       'export function find(\n  db: { $queryRawUnsafe: (q: string) => string },\n  id: string,\n) {\n  return db.$queryRawUnsafe(id);\n}\n',
     ],

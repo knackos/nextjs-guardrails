@@ -42,6 +42,14 @@ describe('full verification of a Next.js app', { concurrency: 4 }, () => {
       },
       ['unit'],
     ],
+    [
+      'every unit test skipped, even with a reason',
+      {
+        'tests/greeting.test.ts':
+          'import { expect, test } from "vitest";\n\n// eslint-disable-next-line no-restricted-syntax -- waiting for the backend\ntest.skip("later", () => {\n  expect(1).toBe(1);\n});\n',
+      },
+      ['unit'],
+    ],
     ['no unit tests', { 'tests/greeting.test.ts': null }, ['unit']],
     [
       'a page that cannot render',

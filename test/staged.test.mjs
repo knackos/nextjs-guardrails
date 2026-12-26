@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
+import { symlink } from 'node:fs/promises';
+import { join } from 'node:path';
 import { after, before, describe, test } from 'node:test';
 import { createPool, failed, run, verify } from './harness.mjs';
 
@@ -35,6 +37,14 @@ describe('staged mode and the pre-commit hook', { concurrency: 4 }, () => {
       const { results, output } = await verify(project, 'fast', '--staged');
       assert.deepEqual(failed(results), ['lint'], output);
       assert.match(output, /no-floating-promises/);
+    }));
+
+  test('a staged symlink passes', () =>
+    pool.with(async (project) => {
+      await symlink('package.json', join(project.app, 'linked.json'));
+      await project.git('add', '-A');
+      const { results, output } = await verify(project, 'fast', '--staged');
+      assert.deepEqual(failed(results), [], output);
     }));
 
   test('a staged deletion passes', () =>

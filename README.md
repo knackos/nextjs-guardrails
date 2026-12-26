@@ -68,9 +68,12 @@ Every check runs even if an earlier one fails, and a summary follows. Nothing is
 **Change a rule for the whole project.** Add it after the shared rules in the app's `eslint.config.mjs`:
 
 ```js
-import guardrails from '../nextjs-guardrails/configs/eslint/next.mjs';
+import guardrails from "../nextjs-guardrails/configs/eslint/next.mjs";
 
-const config = [...guardrails(import.meta.dirname), { rules: { 'no-restricted-syntax': 'off' } }];
+const config = [
+  ...guardrails(import.meta.dirname),
+  { rules: { "no-console": "error" } },
+];
 
 export default config;
 ```

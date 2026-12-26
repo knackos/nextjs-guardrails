@@ -1,8 +1,11 @@
-import { relative, sep } from 'node:path';
+import { lstatSync } from 'node:fs';
+import { join, relative, sep } from 'node:path';
 
 export const NOTHING_STAGED = { status: 'passed', detail: 'no staged files' };
 
-/** Staged files inside the app, relative to it. Deletions are left out. */
+const isSymlink = (path) => lstatSync(path, { throwIfNoEntry: false })?.isSymbolicLink() ?? false;
+
+/** Staged files inside the app, relative to it. Deletions and symlinks are left out. */
 export async function stagedAppFiles(ctx) {
   const args = ['diff', '--cached', '--name-only', '--diff-filter=ACMR', '--no-relative', '-z'];
   const { code, stdout } = await ctx.exec('git', args, { cwd: ctx.projectRoot, capture: true });
@@ -13,5 +16,6 @@ export async function stagedAppFiles(ctx) {
   return stdout
     .split('\0')
     .filter((file) => file && file.startsWith(prefix) && !/^[^/]*-guardrails(\/|$)/.test(file))
+    .filter((file) => !isSymlink(join(ctx.projectRoot, file)))
     .map((file) => file.slice(prefix.length));
 }

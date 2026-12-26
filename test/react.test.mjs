@@ -41,6 +41,13 @@ describe('verification of a Vite React app', { concurrency: 4 }, () => {
       'export function B({ h }: { h: string }) {\n  return <div dangerouslySetInnerHTML={{ __html: h }} />;\n}\n',
       'lint',
     ],
+    [
+      'unsanitised HTML in a .jsx file',
+      'fast',
+      'src/Bad.jsx',
+      'export function Bad({ html }) {\n  return <div dangerouslySetInnerHTML={{ __html: html }} />;\n}\n',
+      'lint',
+    ],
     ['bad formatting', 'fast', 'src/bad.ts', 'export const a   = 1\n', 'format'],
     ['a secret', 'fast', 'src/bad.ts', `export const token = "ghp_${randomBytes(18).toString('hex')}";\n`, 'secrets'],
     ['a type error', 'full', 'src/bad.ts', 'export const n: number = "x";\n', 'types'],
@@ -59,6 +66,35 @@ describe('verification of a Vite React app', { concurrency: 4 }, () => {
       'build',
     ],
   ];
+  test('ordinary .jsx code passes', () =>
+    pool.with(async (project) => {
+      await project.write(
+        'frontend/src/Good.jsx',
+        'import App from "./App.tsx";\n\nexport function Good() {\n  return <App key={window.location.href} />;\n}\n',
+      );
+      const { results, output } = await verify(project, 'fast');
+      assert.deepEqual(failed(results), [], output);
+    }));
+
+  test('Playwright and Vitest configs work as the README describes', () =>
+    pool.with(async (project) => {
+      await project.write(
+        'frontend/playwright.config.ts',
+        'import { defineConfig } from "@playwright/test";\n\nexport default defineConfig({ testDir: "e2e" });\n',
+      );
+      await project.write(
+        'frontend/e2e/ok.spec.ts',
+        'import { expect, test } from "@playwright/test";\n\ntest("needs no browser", () => {\n  expect(1).toBe(1);\n});\n',
+      );
+      await project.write(
+        'frontend/vitest.config.ts',
+        'import { defineConfig } from "vitest/config";\n\nexport default defineConfig({});\n',
+      );
+      const { results, output } = await verify(project, 'full');
+      assert.deepEqual(failed(results), [], output);
+      assert.equal(results.e2e, 'passed');
+    }));
+
   for (const [name, mode, file, text, expected] of cases) {
     test(`${name} fails ${expected}`, () =>
       pool.with(async (project) => {

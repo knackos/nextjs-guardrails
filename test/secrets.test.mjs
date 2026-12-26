@@ -80,6 +80,17 @@ describe('secret scanning', { concurrency: 3 }, () => {
       assert.equal(results.secrets, 'passed', output);
     }));
 
+  test('a leak on another branch does not fail this one', () =>
+    pool.with(async (project) => {
+      await project.git('checkout', '-q', '-b', 'other');
+      await project.write('frontend/lib.ts', line(fakeToken()));
+      await project.commitAll('leak');
+      await project.git('checkout', '-q', 'main');
+      const { status } = await scanHistory(project.root, { ci: true });
+      await project.git('branch', '-q', '-D', 'other');
+      assert.equal(status, 'passed');
+    }));
+
   test('CI also scans the history and refuses a shallow clone', () =>
     pool.with(async (project) => {
       const start = await project.git('rev-parse', 'HEAD');
