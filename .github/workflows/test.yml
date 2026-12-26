@@ -1,0 +1,41 @@
+name: test
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: jdx/mise-action@c722c743dbd892aaee8cd40b27c07c71f159aa28 # v5.7.0
+        with:
+          version: 2026.12.18
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+          MISE_LOCKED: "1"
+      - run: mise exec -- node --test --test-concurrency=2 'test/**/*.test.mjs'
+        env:
+          MISE_TRUSTED_CONFIG_PATHS: ${{ github.workspace }}
+
+  # Runs the real action on a sample project, the way a consuming project does.
+  action:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          path: nextjs-guardrails
+      - name: Create a sample project around the submodule
+        run: |
+          cp -r nextjs-guardrails/test/fixtures/next/. .
+          git init -q -b main
+          git add -A
+          git -c user.name=ci -c user.email=ci@example.com commit -q -m "sample project"
+      - uses: ./nextjs-guardrails/actions/verify
