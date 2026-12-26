@@ -60,6 +60,11 @@ export const secrets = {
   title: 'Secrets (Gitleaks)',
   modes: ['fast', 'full'],
   async run(ctx) {
+    if (ctx.staged) {
+      const args = ['git', '--staged', '.', ...gitleaksFlags(ctx)];
+      const { code } = await ctx.exec('gitleaks', args, { cwd: ctx.projectRoot });
+      return code === 0 ? { status: 'passed' } : { status: 'failed', detail: 'secret found in a staged file' };
+    }
     if (!(await scanFiles(ctx))) return { status: 'failed', detail: 'secret found' };
     return ctx.mode === 'full' && ctx.ci ? scanHistory(ctx) : { status: 'passed' };
   },

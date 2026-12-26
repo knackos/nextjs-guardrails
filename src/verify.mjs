@@ -7,8 +7,8 @@ const args = process.argv.slice(2);
 const staged = args.includes('--staged');
 const [mode = 'full', ...extra] = args.filter((arg) => arg !== '--staged');
 
-if (!['fast', 'full'].includes(mode) || extra.length > 0) {
-  console.error('Usage: verify [fast|full] [--staged]');
+if (!['fast', 'full'].includes(mode) || extra.length > 0 || (staged && mode === 'full')) {
+  console.error('Usage: verify [fast|full] [--staged]\n--staged works only with fast');
   process.exit(2);
 }
 
