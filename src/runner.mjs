@@ -17,7 +17,5 @@ export async function runChecks(checks, ctx) {
 }
 
 export function formatSummary(results) {
-  return results
-    .map(({ id, status, detail }) => `${LABELS[status]}  ${id}${detail ? ` - ${detail}` : ''}`)
-    .join('\n');
+  return results.map(({ id, status, detail }) => `${LABELS[status]}  ${id}${detail ? ` - ${detail}` : ''}`).join('\n');
 }

@@ -11,10 +11,14 @@ let bin;
 
 before(() => {
   root = mkdtempSync(join(tmpdir(), 'guardrails-shim-'));
-  const files = execFileSync('git', ['ls-files', '-z', '-co', '--exclude-standard', 'bin', 'src', 'mise.toml', 'mise.lock', 'package.json'], {
-    cwd: repo,
-    encoding: 'utf8',
-  });
+  const files = execFileSync(
+    'git',
+    ['ls-files', '-z', '-co', '--exclude-standard', 'bin', 'src', 'mise.toml', 'mise.lock', 'package.json'],
+    {
+      cwd: repo,
+      encoding: 'utf8',
+    },
+  );
   for (const file of files.split('\0').filter(Boolean)) {
     const target = join(root, 'nextjs-guardrails', file);
     mkdirSync(dirname(target), { recursive: true });
